@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watchpost</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/monitors.html">Watchpost</a>
+        <a href="/monitors.html" aria-current="page">Devices</a>
+        <a href="/profile.html">Profile</a>
+        <button type="button" id="signOut">Sign out</button>
+    </header>
+    <div class="band" id="band" role="status">
+        <h1 id="bandTitle">Checking your devices</h1>
+        <p id="bandText"></p>
+    </div>
+
+    <div class="layout">
+        <main>
+            <div id="error" class="alert" role="alert" hidden></div>
+
+            <section aria-labelledby="devicesHeading">
+                <div class="section-head">
+                    <h2 id="devicesHeading">Devices</h2>
+                    <button class="primary" type="button" id="addButton">Add device</button>
+                </div>
+                <div id="devices"></div>
+            </section>
+
+            <section aria-labelledby="incidentsHeading">
+                <div class="section-head"><h2 id="incidentsHeading">Incidents</h2></div>
+                <div id="incidents" class="scroll-x"></div>
+            </section>
+
+            <section aria-labelledby="reportsHeading">
+                <div class="section-head"><h2 id="reportsHeading">AI health reports</h2></div>
+                <form id="reportForm" class="report-form">
+                    <div class="field">
+                        <label for="focus">Focus on</label>
+                        <input id="focus" name="focus" maxlength="300" placeholder="Overall health">
+                    </div>
+                    <div class="field">
+                        <label for="audience">Written for</label>
+                        <input id="audience" name="audience" maxlength="100" placeholder="The IT team">
+                    </div>
+                    <button type="submit" id="reportButton">Write report</button>
+                </form>
+                <div id="reports"></div>
+            </section>
+        </main>
+
+        <aside class="chat" aria-labelledby="chatHeading">
+            <h2 id="chatHeading">Ask Watchpost</h2>
+            <p class="quiet">Answers come from your live device data.</p>
+            <div id="chatLog" class="chat-log" role="log" aria-live="polite" aria-label="Conversation">
+                <div class="suggestions" id="suggestions">
+                    <button type="button">Is anything down right now?</button>
+                    <button type="button">Which device is the least reliable?</button>
+                    <button type="button">How do I troubleshoot my latest outage?</button>
+                    <button type="button">Write a status update for my users</button>
+                </div>
+            </div>
+            <form id="chatForm">
+                <label for="chatInput" class="sr-only">Ask about your devices</label>
+                <input id="chatInput" maxlength="2000" placeholder="Ask about your devices" enterkeyhint="send" autocomplete="off">
+                <button class="primary" type="submit" id="chatSend">Send</button>
+            </form>
+        </aside>
+    </div>
+
+    <dialog id="deviceDialog" aria-labelledby="dialogTitle">
+        <form id="deviceForm" method="dialog">
+            <h2 id="dialogTitle">Add device</h2>
+            <div id="dialogError" class="alert" role="alert" hidden></div>
+            <div class="field">
+                <label for="name">Name</label>
+                <input id="name" name="name" maxlength="80" placeholder="Company website" required>
+            </div>
+            <div class="field">
+                <label for="type">How to check it</label>
+                <select id="type" name="type">
+                    <option value="HTTP">Website or API (HTTP)</option>
+                    <option value="TCP">Server port (TCP)</option>
+                    <option value="HEARTBEAT">Device on my own network (heartbeat)</option>
+                </select>
+                <p class="hint" id="typeHint"></p>
+            </div>
+            <div class="field" id="targetField">
+                <label for="target">Address</label>
+                <input id="target" name="target" maxlength="300" autocapitalize="none" spellcheck="false">
+            </div>
+            <div class="field">
+                <label for="intervalMinutes">Check every</label>
+                <select id="intervalMinutes" name="intervalMinutes">
+                    <option value="1">1 minute</option>
+                    <option value="5" selected>5 minutes</option>
+                    <option value="15">15 minutes</option>
+                    <option value="60">1 hour</option>
+                </select>
+            </div>
+            <div class="dialog-actions">
+                <button type="button" id="dialogCancel">Cancel</button>
+                <button class="primary" type="submit" id="dialogSave">Add device</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script type="module" src="/js/monitors.js"></script>
+    <script type="module" src="/js/chat.js"></script>
+</body>
+</html>

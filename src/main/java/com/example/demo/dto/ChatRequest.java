@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 /**
- * Request payload for multi-turn chat interactions with the AI travel agent.
+ * Request payload for multi-turn chat interactions with the AI uptime assistant.
  */
 public record ChatRequest(
 		@NotEmpty(message = "Conversation messages cannot be empty")

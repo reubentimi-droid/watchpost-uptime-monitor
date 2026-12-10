@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# Personal Travel Agent - Local API Setup & Google Cloud Run Deployment Script
+# Watchpost Uptime Monitor - Local API Setup & Google Cloud Run Deployment Script
 # ==============================================================================
 # What this script does:
 #   1. Prompts you to pick a Google Cloud Project from a numbered list [1-N].
@@ -28,21 +28,22 @@ export TMPDIR=/tmp
 # SECTION 1: Configuration & Default Flags
 # ==============================================================================
 REGION="us-central1"
-REPO_NAME="travel-agent-repo"
-SERVICE_NAME="travel-agent-demo"
+REPO_NAME="watchpost-repo"
+SERVICE_NAME="watchpost"
 JAR_SOURCE="target/demo-0.0.1-SNAPSHOT.jar"
-CONFIG_FILE="$HOME/.travel_agent_demo_deploy.json"
+CONFIG_FILE="$HOME/.watchpost_deploy.json"
 
 # Google Cloud APIs required by the application and deployment pipeline
 REQUIRED_APIS=(
     "run.googleapis.com"               # Google Cloud Run (serverless container hosting)
     "artifactregistry.googleapis.com"  # Artifact Registry (stores built Docker images)
     "aiplatform.googleapis.com"        # Vertex AI (Gemini model inference)
-    "datastore.googleapis.com"         # Cloud Datastore (NoSQL database for User entities)
+    "datastore.googleapis.com"         # Cloud Datastore (NoSQL database for users, monitors, incidents, reports)
     "firestore.googleapis.com"         # Firestore Admin API (required to create/verify Datastore-mode databases)
     "cloudbuild.googleapis.com"        # Cloud Build (builds the Docker container in GCP)
     "iam.googleapis.com"               # Identity and Access Management (service account roles)
     "logging.googleapis.com"           # Cloud Logging (application logs)
+    "cloudscheduler.googleapis.com"    # Cloud Scheduler (runs the uptime checks every minute)
 )
 
 # IAM roles required by the default Compute Engine / Cloud Run service account at runtime
@@ -77,7 +78,7 @@ trap cleanup_temp_files EXIT
 # Prints usage instructions when `--help` / `-h` is passed
 show_help() {
     echo "================================================================="
-    echo "🤖 Personal Travel Agent - Cloud Run Build & Deploy Script"
+    echo "🤖 Watchpost Uptime Monitor - Cloud Run Build & Deploy Script"
     echo "================================================================="
     echo "Usage: ./run.sh [OPTIONS]"
     echo ""
@@ -92,7 +93,7 @@ show_help() {
     echo "  -f                      Short alias for --force"
     echo "  --help, -h              Display this reference and exit"
     echo ""
-    echo "⚡ Smart Caching Behavior (stored in ~/.travel_agent_demo_deploy.json):"
+    echo "⚡ Smart Caching Behavior (stored in ~/.watchpost_deploy.json):"
     echo "  • GCP APIs & IAM: Skipped if already enabled for the selected project."
     echo "  • Container Build: Skipped if the compiled JAR SHA-256 hash has not"
     echo "    changed and the container image already exists in Artifact Registry."
@@ -226,7 +227,7 @@ if [ "$DELETE_PROJECT" = true ] && [ "$USED_PROJECT_FLAG" = true ]; then
 fi
 
 echo "=================================================="
-echo "🤖 Personal Travel Agent - Cloud Run Deployer"
+echo "🤖 Watchpost Uptime Monitor - Cloud Run Deployer"
 echo "=================================================="
 echo "Execution Plan:"
 if [ "$DELETE_PROJECT" = true ]; then
@@ -381,7 +382,7 @@ PYEOF
 fi
 
 # ==============================================================================
-# SECTION 5: Smart Deployment Cache (~/.travel_agent_demo_deploy.json)
+# SECTION 5: Smart Deployment Cache (~/.watchpost_deploy.json)
 # ==============================================================================
 # Remembers whether APIs, IAM roles, and Artifact Registry have already been
 # initialized for $PROJECT_ID, as well as the last deployed JAR & env hashes.
@@ -415,7 +416,8 @@ updates = {
     'LAST_ENABLED_APIS': '$LAST_ENABLED_APIS',
     'LAST_IAM_ROLES': '$LAST_IAM_ROLES',
     'LAST_JAR_HASH': '$LAST_JAR_HASH',
-    'LAST_ENV_HASH': '$LAST_ENV_HASH'
+    'LAST_ENV_HASH': '$LAST_ENV_HASH',
+    'CRON_KEY': '$CRON_KEY'
 }
 data.update(updates)
 
@@ -438,6 +440,9 @@ except Exception:
     pass
 ")"
 fi
+
+# Secret shared by Cloud Scheduler and the app, so only the scheduler can trigger checks
+CRON_KEY="${CRON_KEY:-$(python3 -c 'import secrets; print(secrets.token_hex(24))')}"
 
 # Reset cached flags if the user selected a different GCP project than last time
 if [ -n "$LAST_DEPLOYED_PROJECT_ID" ] && [ "$PROJECT_ID" != "$LAST_DEPLOYED_PROJECT_ID" ]; then
@@ -601,7 +606,7 @@ fi
 
 # Verifies every service in REQUIRED_APIS (including datastore.googleapis.com)
 # against the live project and enables any missing APIs automatically, even if
-# an older cache entry exists in ~/.travel_agent_demo_deploy.json.
+# an older cache entry exists in ~/.watchpost_deploy.json.
 enable_required_apis() {
     local required_apis_str="${REQUIRED_APIS[*]}"
 
@@ -656,7 +661,7 @@ enable_required_apis() {
 }
 
 # Ensures the `(default)` database exists and is configured in Datastore mode (`DATASTORE_MODE`,
-# NOT `FIRESTORE_NATIVE`) so Spring Data Cloud Datastore can read/write User entities.
+# NOT `FIRESTORE_NATIVE`) so Spring Data Cloud Datastore can read/write entities.
 ensure_datastore_database() {
     local db_list_json=""
     local list_ok=false
@@ -791,7 +796,7 @@ else
 fi
 
 # 2. Generate runtime environment variables file for the Cloud Run service
-ENV_YAML_FILE="/tmp/travel_agent_env.yaml"
+ENV_YAML_FILE="/tmp/watchpost_env.yaml"
 cat <<EOF > "$ENV_YAML_FILE"
 GCP_PROJECT: "$PROJECT_ID"
 GOOGLE_CLOUD_PROJECT: "$PROJECT_ID"
@@ -805,6 +810,9 @@ OTEL_SDK_DISABLED: "true"
 OTEL_METRICS_EXPORTER: "none"
 OTEL_TRACES_EXPORTER: "none"
 OTEL_LOGS_EXPORTER: "none"
+MONITOR_SCHEDULER_ENABLED: "false"
+MONITOR_ALLOW_PRIVATE_TARGETS: "false"
+MONITOR_CRON_KEY: "$CRON_KEY"
 EOF
 
 CURRENT_JAR_HASH=$(get_sha256 "$JAR_SOURCE")
@@ -824,7 +832,7 @@ if [ "$FORCE_REBUILD" = false ] && [ "$IMAGE_EXISTS" = true ] && [ -n "$CURRENT_
 fi
 
 if [ "$NEED_CONTAINER_BUILD" = true ]; then
-    TEMP_BUILD_DIR=$(mktemp -d /tmp/.travel-build-XXXXXX)
+    TEMP_BUILD_DIR=$(mktemp -d /tmp/.watchpost-build-XXXXXX)
     cp "$JAR_SOURCE" "$TEMP_BUILD_DIR/app.jar"
     cat <<EOF > "$TEMP_BUILD_DIR/Dockerfile"
 FROM eclipse-temurin:21-jre-alpine
@@ -878,6 +886,33 @@ else
 fi
 
 SERVICE_URL=$(gcloud run services describe "$SERVICE_NAME" --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)' 2>/dev/null)
+
+# ==============================================================================
+# SECTION 11: Step 3C — Cloud Scheduler Job (runs the uptime checks every minute)
+# ==============================================================================
+# Cloud Run freezes an idle service, so a timer inside the app would stop ticking.
+# Cloud Scheduler calls the app once a minute instead (the first 3 jobs are free).
+SCHEDULER_JOB="watchpost-run-checks"
+if [ -n "$SERVICE_URL" ]; then
+    if gcloud scheduler jobs describe "$SCHEDULER_JOB" --location="$REGION" --project="$PROJECT_ID" >/dev/null 2>&1; then
+        SCHEDULER_ACTION="update"
+        SCHEDULER_HEADER_FLAG="--update-headers"
+    else
+        SCHEDULER_ACTION="create"
+        SCHEDULER_HEADER_FLAG="--headers"
+    fi
+    run_step "Schedule Uptime Checks Every Minute" "gcloud scheduler jobs $SCHEDULER_ACTION http $SCHEDULER_JOB \
+        --location=$REGION \
+        --project=$PROJECT_ID \
+        --schedule='* * * * *' \
+        --uri='$SERVICE_URL/internal/run-checks' \
+        --http-method=POST \
+        $SCHEDULER_HEADER_FLAG='X-Cron-Key=$CRON_KEY' \
+        --attempt-deadline=180s \
+        --quiet"
+else
+    echo "⚠️  Could not read the service URL, so automatic checks were not scheduled. Re-run ./run.sh."
+fi
 
 echo "=========================================="
 echo "🎉 Deployment Process Completed! 🎉"

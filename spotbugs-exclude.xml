@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+	<!-- Spring injects shared beans through constructors on purpose, so these are noise here. -->
+	<Match>
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2,CT_CONSTRUCTOR_THROW"/>
+	</Match>
+	<!-- Class names such as Monitor also exist somewhere in the JDK; that is harmless. -->
+	<Match>
+		<Bug pattern="~PI_DO_NOT_REUSE.*"/>
+	</Match>
+</FindBugsFilter>

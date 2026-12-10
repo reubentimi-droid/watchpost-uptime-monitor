@@ -7,14 +7,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.demo.dto.AiResponse;
 import com.example.demo.dto.ChatRequest;
-import com.example.demo.dto.CreateUserRequest;
-import com.example.demo.dto.TravelPlanRequest;
+import com.example.demo.dto.ReportRequest;
+import com.example.demo.dto.ReportView;
 
 import jakarta.validation.Valid;
 
@@ -31,32 +32,27 @@ public class AiController {
 	}
 
 	/**
-	 * Generates an initial personalized travel plan from structured travel preferences.
+	 * Multi-turn chat with explicit USER and ASSISTANT roles, answered from the user's live monitor data.
 	 */
-	@PostMapping("/plan")
-	public ResponseEntity<AiResponse> generatePlan(@Valid @RequestBody TravelPlanRequest request) {
-		logger.info("Generating travel plan for destination: '{}'", request.destination());
-		AiResponse response = backendService.generateTravelPlan(request);
-		return ResponseEntity.ok(response);
+	@PostMapping("/chat")
+	public ResponseEntity<AiResponse> chat(
+			@RequestAttribute(AuthFilter.USER_ID) Long userId, @Valid @RequestBody ChatRequest request) {
+		logger.info("Processing chat request with {} message(s) in history", request.messages().size());
+		return ResponseEntity.ok(backendService.chat(userId, request.messages()));
 	}
 
 	/**
-	 * Handles multi-turn follow-up chat messages with explicit USER and ASSISTANT roles.
+	 * Writes a health report with Gemini and saves it to Datastore.
 	 */
-	@PostMapping("/chat")
-	public ResponseEntity<AiResponse> chat(@Valid @RequestBody ChatRequest request) {
-		logger.info("Processing chat request with {} message(s) in history", request.messages().size());
-		AiResponse response = backendService.chat(request.messages());
-		return ResponseEntity.ok(response);
+	@PostMapping("/report")
+	public ResponseEntity<ReportView> generateReport(
+			@RequestAttribute(AuthFilter.USER_ID) Long userId, @Valid @RequestBody ReportRequest request) {
+		logger.info("Generating health report");
+		return ResponseEntity.ok(backendService.generateReport(userId, request));
 	}
 
-	@PostMapping("/user")
-	public User createUser(@Valid @RequestBody CreateUserRequest request) {
-		return backendService.saveUser(request);
-	}
-
-	@GetMapping({ "/user", "/users" })
-	public List<User> getAllUsers() {
-		return backendService.getAllUsers();
+	@GetMapping("/reports")
+	public List<ReportView> getReports(@RequestAttribute(AuthFilter.USER_ID) Long userId) {
+		return backendService.getReports(userId);
 	}
 }

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Watchpost profile</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="/monitors.html">Watchpost</a>
+        <a href="/monitors.html">Devices</a>
+        <a href="/profile.html" aria-current="page">Profile</a>
+        <button type="button" id="signOut">Sign out</button>
+    </header>
+    <main class="narrow">
+        <h1>Your profile</h1>
+        <div id="message" class="alert" role="status" hidden></div>
+        <form id="profileForm">
+            <div class="pair">
+                <div class="field">
+                    <label for="firstName">First name</label>
+                    <input id="firstName" name="firstName" autocomplete="given-name" maxlength="100" required>
+                </div>
+                <div class="field">
+                    <label for="lastName">Last name</label>
+                    <input id="lastName" name="lastName" autocomplete="family-name" maxlength="100" required>
+                </div>
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" maxlength="200" required>
+            </div>
+            <div class="field">
+                <label for="username">Username</label>
+                <input id="username" disabled>
+            </div>
+            <button class="primary" type="submit">Save changes</button>
+        </form>
+    </main>
+    <script type="module" src="/js/profile.js"></script>
+</body>
+</html>

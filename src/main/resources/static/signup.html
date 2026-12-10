@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create a Watchpost account</title>
+    <link rel="icon" href="/favicon.ico">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="auth">
+    <div class="auth-side">
+        <span class="brand">Watchpost</span>
+        <h1>Know it’s down before they do.</h1>
+        <div class="strip" id="heroStrip" aria-hidden="true"></div>
+    </div>
+    <main class="auth-main">
+        <div>
+            <h2>Create an account</h2>
+            <div id="error" class="alert" role="alert" hidden></div>
+            <form id="authForm" data-endpoint="/api/auth/register" method="post">
+                <div class="pair">
+                    <div class="field">
+                        <label for="firstName">First name</label>
+                        <input id="firstName" name="firstName" autocomplete="given-name" maxlength="100" required autofocus>
+                    </div>
+                    <div class="field">
+                        <label for="lastName">Last name</label>
+                        <input id="lastName" name="lastName" autocomplete="family-name" maxlength="100" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="email">Email</label>
+                    <input id="email" name="email" type="email" autocomplete="email" maxlength="200" required>
+                </div>
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input id="username" name="username" autocomplete="username" autocapitalize="none" minlength="3" maxlength="30" pattern="[A-Za-z0-9._\-]{3,30}" title="3 to 30 letters, numbers, dots, dashes or underscores" required>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="100" aria-describedby="passwordHint" required>
+                    <p class="hint" id="passwordHint">At least 8 characters.</p>
+                </div>
+                <button class="primary" type="submit">Create account</button>
+            </form>
+            <p class="switch">Already have an account? <a href="/login.html">Sign in</a></p>
+        </div>
+    </main>
+    <script type="module" src="/js/auth.js"></script>
+</body>
+</html>
